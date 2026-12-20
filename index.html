@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183b63">
+<title>横浜から大和までの最速列車</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#182433;background:#f3f6fa}
+*{box-sizing:border-box}body{margin:0;padding:22px 14px 40px}
+main{max-width:720px;margin:auto}.hero{background:linear-gradient(135deg,#17385e,#2877a8);color:white;padding:25px 22px;border-radius:20px}
+.kicker{font-size:12px;letter-spacing:.12em;opacity:.85}.hero h1{font-size:clamp(25px,6vw,36px);margin:8px 0}.hero p{margin:0;color:#e2edf7}
+.panel,.result{background:white;border:1px solid #e0e7ef;border-radius:16px;padding:18px;margin-top:16px;box-shadow:0 3px 12px #1b35520a}
+h2{font-size:17px;margin:0 0 12px}.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input{font:inherit;font-size:22px;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;min-width:150px}
+button{font:inherit;border:0;border-radius:10px;padding:12px 18px;background:#1769aa;color:white;font-weight:700;cursor:pointer}
+button:active{transform:translateY(1px)}.quick{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.quick button{background:#edf3f8;color:#23445f;padding:8px 12px;font-size:13px}
+.note{font-size:12px;color:#64748b;line-height:1.6}.result h2{display:flex;justify-content:space-between;align-items:center}
+.tag{font-size:12px;background:#e8f4ff;color:#175b91;padding:5px 9px;border-radius:99px;font-weight:700}
+.tag.fast{background:#e4f7ed;color:#167346}.summary{background:#f0f8f4;border-radius:12px;padding:15px;margin:12px 0}
+.big{font-size:30px;font-weight:800;color:#167346}.muted{font-size:13px;color:#64748b}
+.card{border:1px solid #e3e9f0;border-radius:13px;padding:15px;margin-top:12px}
+.times{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0}
+.time{font-size:25px;font-weight:800}.route{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;text-align:center}
+.stop{flex:1}.stop strong{display:block;font-size:17px}.stop small{display:block;color:#64748b;margin-top:4px}
+.arrow{color:#91a1b3}.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{font-size:12px;background:#eef2f6;border-radius:7px;padding:5px 8px}
+.transfer{background:#fff8e8;border-radius:9px;padding:10px;font-size:13px;line-height:1.7}
+.empty{padding:22px;background:#f5f7fa;border-radius:12px;color:#64748b;text-align:center}
+footer{font-size:11px;color:#64748b;line-height:1.7;margin:18px 4px}
+@media(max-width:420px){body{padding:12px 10px 30px}.panel,.result{padding:14px}.hero{padding:21px 17px}.time{font-size:22px}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+ <div class="kicker">SOTETSU ROUTE SEARCH</div>
+ <h1>横浜から大和までの<br>最速列車</h1>
+ <p>横浜駅の出発時刻から、先発・次発を比較</p>
+</header>
+<section class="panel">
+ <h2>横浜駅の出発時刻を指定</h2>
+ <div class="controls">
+  <input id="departureTime" type="time" value="17:17" aria-label="検索する出発時刻">
+  <button id="searchButton">列車を検索</button>
+ </div>
+ <div class="quick" aria-label="時刻ショートカット">
+  <button data-time="17:00">17:00</button><button data-time="17:15">17:15</button>
+  <button data-time="17:30">17:30</button><button data-time="17:45">17:45</button>
+  <button data-time="18:00">18:00</button><button data-time="18:15">18:15</button>
+ </div>
+ <p class="note">指定時刻以降に横浜駅を発車する列車から、先発・次発の2本を表示します。</p>
+</section>
+<section class="result" aria-live="polite">
+ <h2>検索結果 <span class="tag" id="resultCount">登録データ 11本</span></h2>
+ <div id="results"></div>
+</section>
+<footer>
+※収録データは提供された時刻情報に基づきます。実際の運行状況・遅延・運休は反映しません。<br>
+※指定時刻以降の登録列車のみ検索できます。データのない時間帯は結果が表示されません。
+</footer>
+</main>
+<script>
+const trains = [
+{dep:"17:17",platform:"2番線",entry:"17:03",cars:10,type:"快速",destination:"海老名",arrival:"17:41"},
+{dep:"17:27",platform:"3番線",entry:"17:13",cars:10,type:"特急",destination:"海老名",arrival:"17:45"},
+{dep:"17:34",platform:"2番線",entry:"17:23",cars:10,type:"快速",destination:"湘南台",arrival:"17:59",transfer:{station:"二俣川",arrive:"17:48",depart:"17:49",cars:10,type:"各停",destination:"海老名"}},
+{dep:"17:47",platform:"2番線",entry:"17:36",cars:10,type:"特急",destination:"海老名",arrival:"18:05"},
+{dep:"17:53",platform:"3番線",entry:"17:42",cars:10,type:"快速",destination:"湘南台",arrival:"18:20",transfer:{station:"西谷",arrive:"18:01",depart:"18:09",cars:8,type:"特急",destination:"海老名"}},
+{dep:"18:01",platform:"2番線",entry:"17:51",cars:10,type:"快速",destination:"海老名",arrival:"18:20",transfer:{station:"西谷",arrive:"18:08",depart:"18:09",cars:8,type:"特急",destination:"海老名"}},
+{dep:"18:07",platform:"3番線",entry:"17:56",cars:10,type:"特急",destination:"海老名",arrival:"18:27"},
+{dep:"18:13",platform:"2番線",entry:"18:04",cars:10,type:"快速",destination:"海老名",arrival:"18:33",transfer:{station:"西谷",arrive:"18:21",depart:"18:22",cars:10,type:"特急",destination:"海老名"}},
+{dep:"18:18",platform:"3番線",entry:"18:11",cars:10,type:"快速",destination:"湘南台",arrival:"18:40",transfer:{station:"西谷",arrive:"18:27",depart:"18:28",cars:8,type:"特急",destination:"海老名"}},
+{dep:"18:23",platform:"2番線",entry:"18:16",cars:10,type:"快速",destination:"海老名",arrival:"18:49",transfer:{station:"西谷",arrive:"18:31",depart:"18:38",cars:10,type:"特急",destination:"海老名"}},
+{dep:"18:29",platform:"3番線",entry:"18:21",cars:10,type:"快速",destination:"海老名",arrival:"18:49",transfer:{station:"西谷",arrive:"18:37",depart:"18:38",cars:10,type:"特急",destination:"海老名"}}
+];
+const minutes=t=>{const [h,m]=t.split(":").map(Number);return h*60+m};
+const duration=(a,b)=>minutes(b)-minutes(a);
+function render(){
+ const q=document.getElementById("departureTime").value;
+ const host=document.getElementById("results");
+ if(!q){host.innerHTML='<div class="empty">出発時刻を入力してください。</div>';return;}
+ const list=trains.filter(t=>minutes(t.dep)>=minutes(q)).slice(0,2);
+ document.getElementById("resultCount").textContent=`該当 ${list.length}本`;
+ if(!list.length){host.innerHTML='<div class="empty">この時刻以降の登録列車はありません。</div>';return;}
+ const fastest=list.reduce((a,b)=>minutes(a.arrival)<=minutes(b.arrival)?a:b);
+ const summary=`<div class="summary"><div class="muted">この検索での最速列車</div><div class="big">${fastest.arrival} 着</div><strong>${duration(fastest.dep,fastest.arrival)}分</strong><div class="muted">横浜 ${fastest.dep} 発 → 大和 ${fastest.arrival} 着</div><div style="margin-top:8px"><span class="tag fast">最速</span> <span class="muted">${fastest.type}・${fastest.destination}行き</span></div></div>`;
+ const cards=list.map((t,i)=>{
+  const isFast=minutes(t.arrival)===minutes(fastest.arrival);
+  const path=t.transfer
+   ? `<div class="route"><div class="stop"><strong>横浜</strong><small>${t.dep} 発</small><span class="chip">${t.type} ${t.cars}両</span></div><div class="arrow">→</div><div class="stop"><strong>${t.transfer.station}</strong><small>${t.transfer.arrive} 着</small><span class="chip">乗換</span><small>${t.transfer.depart} 発</small></div><div class="arrow">→</div><div class="stop"><strong>大和</strong><small>${t.arrival} 着</small><span class="chip">${t.transfer.type} ${t.transfer.cars}両</span></div></div><div class="transfer">${t.transfer.station}で${t.transfer.destination}行きに乗換</div>`
+   : `<div class="route"><div class="stop"><strong>横浜</strong><small>${t.dep} 発</small></div><div class="arrow">→</div><div class="stop"><strong>大和</strong><small>${t.arrival} 着</small></div><span class="tag">直通</span></div>`;
+  return `<article class="card"><h3 style="margin:0;display:flex;justify-content:space-between;align-items:center">${i===0?"先発":"次発"} ${isFast?'<span class="tag fast">最速タイ</span>':""}</h3><div class="times"><div><div class="time">${t.dep}</div><div class="muted">横浜発・${t.platform}</div></div><div class="arrow">→</div><div style="text-align:right"><div class="time">${t.arrival}</div><div class="muted">大和着</div></div></div><div class="chips"><span class="chip">${t.type}</span><span class="chip">${t.cars}両</span><span class="chip">${t.destination}行き</span></div><p class="muted">横浜駅入線 ${t.entry}</p><hr style="border:0;border-top:1px solid #e8edf2;margin:13px 0"><strong style="font-size:13px">経路</strong>${path}<div style="display:flex;justify-content:space-between;margin-top:13px"><span class="muted">所要時間</span><strong>${duration(t.dep,t.arrival)}分</strong></div></article>`;
+ }).join("");
+ host.innerHTML=summary+cards;
+}
+document.getElementById("searchButton").addEventListener("click",render);
+document.getElementById("departureTime").addEventListener("change",render);
+document.querySelectorAll("[data-time]").forEach(b=>b.addEventListener("click",()=>{document.getElementById("departureTime").value=b.dataset.time;render();}));
+render();
+</script>
+</body>
+</html>
